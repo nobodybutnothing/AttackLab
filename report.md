@@ -1,20 +1,5 @@
 # ICS Lab 3 AttackLab 实验报告
 
-## 目录
-
-- [一、观察 input 栈帧](#一观察-input-栈帧20-分--报告)
-- [二、不同长度字符串测试 dark-calc](#二不同长度字符串测试-dark-calc5-分--报告)
-- [三、利用缓冲区漏洞执行 ./malware](#三利用缓冲区漏洞执行-malware25-分--测试--5-分--报告)
-- [四、用 GDB 检查 main 函数机器码](#四用-gdb-检查-main-函数机器码5-分--报告)
-- [五、栈空间执行](#五栈空间执行25-分--测试--5-分--报告)
-- [六、ROP](#六rop10-分--测试--10-分--报告)
-- [七、Canary](#七canary10-分--测试--10-分--报告)
-- [八、总结与反思](#八总结与反思)
-- [附录](#附录)
-- [提交前自查](#提交前自查)
-
----
-
 ## 一、观察 input 栈帧（20 分 · 报告）
 
 ### 1.1 实验目标
@@ -37,7 +22,7 @@ r                     #利用GEF提取信息并显示
 
 
 
-### 1.5 分析结论
+### 1.3 分析结论
 
 <!-- 结合 gets、strcpy 等调用说明栈帧布局带来的问题 -->
 
@@ -46,7 +31,7 @@ r                     #利用GEF提取信息并显示
 3、4.rbp+0x8处是0x0000000000401ad1,是main的一条mov指令，将eax置0，这条指令位于input的调用之后，CPU在调用前将这一指令压入栈。</br>
 5.leave将rsp移到rbp并+8，然后pop rbp。ret则是pop rip。call则是将下一条指令压栈然后跳转。序言将调用者的rbp压栈，然后建立当前调用的栈帧，并为临时变量分配空间。
 
-### 1.6 实验截图
+### 1.4 实验截图
 
 ![](img/before_leave.png "leave执行前")
 ![](img/before_ret.png "leave执行后，ret执行前")
@@ -122,7 +107,7 @@ c
 
 
 
-### 3.5 运行结果
+### 3.4 运行结果
 
 ![](img/payload%20result.png)
 
@@ -282,17 +267,17 @@ shellcode(16) + saved rbp(8) + p64(0x721000800fd0) + '\n'
 
 ## 六、ROP（10 分 · 测试 + 10 分 · 报告）
 
-### 6.2 gadget 表
+### 6.1 gadget 表
 
 <!-- 记录 gadget 的查找方法和结果 -->
 
 | gadget | 地址 | 用途 |
 | --- | --- | --- |
 | pop rdi; ret | 0x401a33 | 给 grade_eval 设置第一个参数 rdi = 4 |
-| ret | 0x401a34 | 调整栈对齐，避免 printf 因 movaps 崩溃调整栈对齐，避免 printf 因 movaps 崩溃 |
+| ret | 0x401a34 | 调整栈对齐，避免 printf 因 movaps 崩溃 |
 
 
-### 6.3 ROP 链设计
+### 6.2 ROP 链设计
 
 ```text
 padding(24)
@@ -306,7 +291,7 @@ pop rdi; ret
 exit@plt
 ```
 
-### 6.5 运行结果
+### 6.3 运行结果
 
 ![](img/run%20rop.png)
 
@@ -317,15 +302,15 @@ exit@plt
 
 ### 7.1 结构体与栈布局
 
-| 项目 | 相对位置 / 偏移 
-| --- | --- 
-| expression | rbp-0x120 / 0
-| logMsg | rbp-0xa0 / 0x80
-| len | rbp-0x20 / 0x100
-| pad | rbp-0x18 / 0x108
-| canary | rbp-0x8 / 0x118
-| saved rbp | rbp / 0x120
-| return address | rbp+0x8 / 0x128 
+| 项目 | 相对位置 / 偏移 |
+| --- | --- |
+| expression | rbp-0x120 / 0 |
+| logMsg | rbp-0xa0 / 0x80 |
+| len | rbp-0x20 / 0x100 |
+| pad | rbp-0x18 / 0x108 |
+| canary | rbp-0x8 / 0x118 |
+| saved rbp | rbp / 0x120 |
+| return address | rbp+0x8 / 0x128 |
 
 ### 7.2 漏洞点分析
 
@@ -339,16 +324,6 @@ exit@plt
 
 mem第一个参数是f.logMsg + f.len，令len=0xa8即可使其成为返回地址，且注意输入长度不要超过0x118以免破坏canary。
 
-### 7.5 运行结果
+### 7.4 运行结果
 
 ![](img/run%20canary.png)
-
----
-
-## 提交前自查
-
-- [ ] 根目录中存在 PDF 格式的实验报告
-- [ ] `attack/` 下的二进制文件未被修改
-- [ ] 四个 payload 脚本均已填写
-- [ ] 每个任务均包含必要的截图或原始输出
-- [ ] 报告中已填写姓名、学号等基本信息
